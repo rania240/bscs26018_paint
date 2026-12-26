@@ -76,6 +76,28 @@ int read_number(int number){
     return number;
 }
 
+void grey(){
+
+    int y = 0;
+
+    while (y < canvas.H){
+        int x = 0;
+        while (x < canvas.W){
+            int average = (canvas.pic[y][x][0] +
+                           canvas.pic[y][x][1] +
+                           canvas.pic[y][x][2]) / 3;
+
+            canvas.pic[y][x][0] = average;
+            canvas.pic[y][x][1] = average;
+            canvas.pic[y][x][2] = average;
+
+            x++;
+        }
+
+        y++;
+    }
+}
+
 int main(){
 
     screen.W = 900;
@@ -465,6 +487,11 @@ int main(){
             }
 
             continue;
+        }
+
+        if (is_key_pressed('G')){
+            grey();
+            drawing = false;
         }
 
         int mouseX = pos.x - 25;
