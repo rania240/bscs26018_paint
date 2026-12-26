@@ -81,8 +81,11 @@ void grey(){
     int y = 0;
 
     while (y < canvas.H){
+
         int x = 0;
+
         while (x < canvas.W){
+
             int average = (canvas.pic[y][x][0] +
                            canvas.pic[y][x][1] +
                            canvas.pic[y][x][2]) / 3;
@@ -96,6 +99,52 @@ void grey(){
 
         y++;
     }
+}
+
+void red(){
+
+    int y = 0;
+
+    while (y < canvas.H){
+
+        int x = 0;
+
+        while (x < canvas.W){
+
+            if (canvas.pic[y][x][0] != 255 ||
+                canvas.pic[y][x][1] != 255 ||
+                canvas.pic[y][x][2] != 255){
+
+                canvas.pic[y][x][1] = 0;
+                canvas.pic[y][x][2] = 0;
+            }
+
+            x++;
+        }
+
+        y++;
+    }
+}
+
+void tint(int colour[]){
+
+    int c = 0;
+
+    while (c < 3){
+
+        colour[c] = (colour[c] + 255) / 2;
+
+        c++;
+    }
+}
+
+void rectangle(int x1, int y1, int x2, int y2,
+               int colour[], int rad){
+
+    line(x1, y1, x2, y1, colour, rad);
+    line(x2, y1, x2, y2, colour, rad);
+    line(x2, y2, x1, y2, colour, rad);
+    line(x1, y2, x1, y1, colour, rad);
 }
 
 int main(){
@@ -197,6 +246,8 @@ int main(){
     };
 
     int chosenColour = 0;
+    int activeColour[3] = {0, 0, 0};
+
     int rad = 2;
     int number = 0;
 
@@ -206,6 +257,10 @@ int main(){
     bool drawing = false;
     bool erasing = false;
     bool typing = false;
+
+    bool rectangleMode = false;
+    int firstX = -1;
+    int firstY = -1;
 
     int y = 0;
 
@@ -236,15 +291,11 @@ int main(){
         y++;
     }
 
-    cout << "B brush, E eraser, N radius 0-12, Enter apply, Esc cancel, Q quit" << endl;
+    cout << "B brush, E eraser, N radius 0-12" << endl;
+    cout << "G grey, R red, T tint, D rectangle" << endl;
+    cout << "Enter apply, Esc cancel, Q quit" << endl;
 
     while (true){
-
-        int brushColour = chosenColour;
-
-        if (erasing){
-            brushColour = 1;
-        }
 
         int shown = rad;
 
@@ -332,9 +383,15 @@ int main(){
                         x <= 20+rad && y >= 20-rad &&
                         y <= 20+rad){
 
-                        r = colours[brushColour][0];
-                        g = colours[brushColour][1];
-                        b = colours[brushColour][2];
+                        r = activeColour[0];
+                        g = activeColour[1];
+                        b = activeColour[2];
+
+                        if (erasing){
+                            r = 255;
+                            g = 255;
+                            b = 255;
+                        }
                     }
 
                     screen.pic[y+10][startX+x][0] = r;
@@ -453,10 +510,12 @@ int main(){
 
         if (button == 0 || is_key_pressed('B')){
             erasing = false;
+            rectangleMode = false;
         }
 
         if (button == 1 || is_key_pressed('E')){
             erasing = true;
+            rectangleMode = false;
         }
 
         if (button == 2 && rad > 0){
@@ -494,6 +553,30 @@ int main(){
             drawing = false;
         }
 
+        if (is_key_pressed('R')){
+            red();
+            drawing = false;
+        }
+
+        if (is_key_pressed('T')){
+            tint(activeColour);
+            erasing = false;
+            drawing = false;
+        }
+
+        if (is_key_pressed('D')){
+            rectangleMode = true;
+            erasing = false;
+            drawing = false;
+            firstX = -1;
+
+            cout << "Click the first corner" << endl;
+        }
+
+        if (is_key_pressed(256)){
+            rectangleMode = false;
+        }
+
         int mouseX = pos.x - 25;
         int mouseY = pos.y - 85;
 
@@ -502,7 +585,29 @@ int main(){
 
         if (click){
 
-            drawing = inside;
+            drawing = inside && !rectangleMode;
+
+            if (inside && rectangleMode){
+
+                if (firstX == -1){
+
+                    firstX = mouseX;
+                    firstY = mouseY;
+
+                    cout << "Click the opposite corner" << endl;
+                }
+
+                else{
+
+                    rectangle(firstX, firstY, mouseX, mouseY,
+                              activeColour, rad);
+
+                    rectangleMode = false;
+
+                    cout << "Brush active" << endl;
+                }
+            }
+
             previousX = -1;
 
             i = 0;
@@ -515,6 +620,11 @@ int main(){
                     pos.y >= 652 && pos.y < 688){
 
                     chosenColour = i;
+
+                    activeColour[0] = colours[i][0];
+                    activeColour[1] = colours[i][1];
+                    activeColour[2] = colours[i][2];
+
                     erasing = false;
                 }
 
@@ -533,8 +643,17 @@ int main(){
                 previousY = mouseY;
             }
 
-            line(previousX, previousY, mouseX, mouseY,
-                 colours[brushColour], rad);
+            if (erasing){
+
+                line(previousX, previousY, mouseX, mouseY,
+                     colours[1], rad);
+            }
+
+            else{
+
+                line(previousX, previousY, mouseX, mouseY,
+                     activeColour, rad);
+            }
 
             previousX = mouseX;
             previousY = mouseY;
