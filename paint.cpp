@@ -3,11 +3,13 @@
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
+#include <fstream>
 using namespace std;
 
-Picture canvas, screen, resized;
+Picture canvas, screen, resized, original;
 
-void line(int x1, int y1, int x2, int y2, int colour[], int rad){
+void line(int x1, int y1, int x2, int y2,
+          int colour[], int rad, bool restore = false){
 
     int changeX = x2 - x1;
     int changeY = y2 - y1;
@@ -41,9 +43,23 @@ void line(int x1, int y1, int x2, int y2, int colour[], int rad){
                 if (px >= 0 && px < canvas.W &&
                     py >= 0 && py < canvas.H){
 
-                    canvas.pic[py][px][0] = colour[0];
-                    canvas.pic[py][px][1] = colour[1];
-                    canvas.pic[py][px][2] = colour[2];
+                    int c = 0;
+
+                    while (c < 3){
+
+                        if (restore){
+
+                            canvas.pic[py][px][c] =
+                                original.pic[py][px][c];
+                        }
+
+                        else{
+
+                            canvas.pic[py][px][c] = colour[c];
+                        }
+
+                        c++;
+                    }
                 }
 
                 px++;
@@ -63,6 +79,7 @@ int read_number(int number){
     while (digit <= 9){
 
         if (is_key_pressed('0' + digit) && number < 10){
+
             number = number * 10 + digit;
         }
 
@@ -70,29 +87,30 @@ int read_number(int number){
     }
 
     if (is_key_pressed(259)){
+
         number = number / 10;
     }
 
     return number;
 }
 
-void grey(){
+void grey(Picture& img){
 
     int y = 0;
 
-    while (y < canvas.H){
+    while (y < img.H){
 
         int x = 0;
 
-        while (x < canvas.W){
+        while (x < img.W){
 
-            int average = (canvas.pic[y][x][0] +
-                           canvas.pic[y][x][1] +
-                           canvas.pic[y][x][2]) / 3;
+            int average = (img.pic[y][x][0] +
+                           img.pic[y][x][1] +
+                           img.pic[y][x][2]) / 3;
 
-            canvas.pic[y][x][0] = average;
-            canvas.pic[y][x][1] = average;
-            canvas.pic[y][x][2] = average;
+            img.pic[y][x][0] = average;
+            img.pic[y][x][1] = average;
+            img.pic[y][x][2] = average;
 
             x++;
         }
@@ -101,22 +119,22 @@ void grey(){
     }
 }
 
-void red(){
+void red(Picture& img){
 
     int y = 0;
 
-    while (y < canvas.H){
+    while (y < img.H){
 
         int x = 0;
 
-        while (x < canvas.W){
+        while (x < img.W){
 
-            if (canvas.pic[y][x][0] != 255 ||
-                canvas.pic[y][x][1] != 255 ||
-                canvas.pic[y][x][2] != 255){
+            if (img.pic[y][x][0] != 255 ||
+                img.pic[y][x][1] != 255 ||
+                img.pic[y][x][2] != 255){
 
-                canvas.pic[y][x][1] = 0;
-                canvas.pic[y][x][2] = 0;
+                img.pic[y][x][1] = 0;
+                img.pic[y][x][2] = 0;
             }
 
             x++;
@@ -164,6 +182,7 @@ void circle(int cx, int cy, int edgeX, int edgeY,
     int size = 0;
 
     while ((size + 0.5) * (size + 0.5) < dx * dx + dy * dy){
+
         size++;
     }
 
@@ -171,6 +190,7 @@ void circle(int cx, int cy, int edgeX, int edgeY,
     double inner = size - rad - 0.5;
 
     if (inner < 0){
+
         inner = 0;
     }
 
@@ -209,27 +229,27 @@ void arc(int cx, int cy, int edgeX, int edgeY,
     circle(cx, cy, edgeX, edgeY, colour, rad, true);
 }
 
-void mirror(){
+void mirror(Picture& img){
 
     int y = 0;
 
-    while (y < canvas.H){
+    while (y < img.H){
 
         int x = 0;
 
-        while (x < canvas.W / 2){
+        while (x < img.W / 2){
 
-            int other = canvas.W - 1 - x;
+            int other = img.W - 1 - x;
 
             int c = 0;
 
             while (c < 3){
 
-                int temp = canvas.pic[y][x][c];
+                int temp = img.pic[y][x][c];
 
-                canvas.pic[y][x][c] = canvas.pic[y][other][c];
+                img.pic[y][x][c] = img.pic[y][other][c];
 
-                canvas.pic[y][other][c] = temp;
+                img.pic[y][other][c] = temp;
 
                 c++;
             }
@@ -270,7 +290,7 @@ void frame(int colour[], int width){
     border(colour, width);
 }
 
-void crop(int x1, int y1, int x2, int y2){
+void crop(Picture& img, int x1, int y1, int x2, int y2){
 
     if (x1 > x2){
 
@@ -286,22 +306,22 @@ void crop(int x1, int y1, int x2, int y2){
         y2 = temp;
     }
 
-    canvas.W = x2 - x1 + 1;
-    canvas.H = y2 - y1 + 1;
+    img.W = x2 - x1 + 1;
+    img.H = y2 - y1 + 1;
 
     int y = 0;
 
-    while (y < canvas.H){
+    while (y < img.H){
 
         int x = 0;
 
-        while (x < canvas.W){
+        while (x < img.W){
 
             int c = 0;
 
             while (c < 3){
 
-                canvas.pic[y][x][c] = canvas.pic[y1+y][x1+x][c];
+                img.pic[y][x][c] = img.pic[y1+y][x1+x][c];
 
                 c++;
             }
@@ -313,7 +333,7 @@ void crop(int x1, int y1, int x2, int y2){
     }
 }
 
-void stretch(int newW, int newH){
+void stretch(Picture& img, int newW, int newH){
 
     if (newW < 1 || newH < 1 ||
         newW > 850 || newH > 530){
@@ -327,19 +347,19 @@ void stretch(int newW, int newH){
 
     while (y < newH){
 
-        int oldY = y * canvas.H / newH;
+        int oldY = y * img.H / newH;
 
         int x = 0;
 
         while (x < newW){
 
-            int oldX = x * canvas.W / newW;
+            int oldX = x * img.W / newW;
 
             int c = 0;
 
             while (c < 3){
 
-                resized.pic[y][x][c] = canvas.pic[oldY][oldX][c];
+                resized.pic[y][x][c] = img.pic[oldY][oldX][c];
 
                 c++;
             }
@@ -353,13 +373,16 @@ void stretch(int newW, int newH){
     resized.W = newW;
     resized.H = newH;
 
-    canvas = resized;
+    img = resized;
 }
 
 void scale(int percent){
 
-    stretch(canvas.W * percent / 100,
+    stretch(canvas, canvas.W * percent / 100,
             canvas.H * percent / 100);
+
+    stretch(original, original.W * percent / 100,
+            original.H * percent / 100);
 }
 
 void text(int x, int y, char letter, int colour[], int size){
@@ -455,9 +478,141 @@ void shape(int xs[], int ys[], int count,
     }
 }
 
+bool loadBMP(){
+
+    ifstream file("image.bmp", ios::binary);
+
+    if (!file){
+
+        return false;
+    }
+
+    long long header[54];
+
+    int i = 0;
+
+    while (i < 54){
+
+        header[i] = file.get();
+
+        if (header[i] < 0){
+
+            return false;
+        }
+
+        i++;
+    }
+
+    long long offset = header[10] + 256*header[11] +
+                       65536*header[12] + 16777216*header[13];
+
+    long long info = header[14] + 256*header[15] +
+                     65536*header[16] + 16777216*header[17];
+
+    long long width = header[18] + 256*header[19] +
+                      65536*header[20] + 16777216*header[21];
+
+    long long height = header[22] + 256*header[23] +
+                       65536*header[24] + 16777216*header[25];
+
+    if (header[0] != 'B' || header[1] != 'M' ||
+        info < 40 || offset < 14 + info ||
+        header[26] != 1 || header[27] != 0 ||
+        header[28] != 24 || header[29] != 0 ||
+        header[30] + header[31] +
+        header[32] + header[33] != 0){
+
+        return false;
+    }
+
+    bool topDown = height >= 2147483648LL;
+
+    if (topDown){
+
+        height = 4294967296LL - height;
+    }
+
+    if (width < 1 || width > 1000 ||
+        height < 1 || height > 1000){
+
+        return false;
+    }
+
+    file.seekg(offset);
+
+    int padding = (4 - (width * 3) % 4) % 4;
+
+    int row = 0;
+
+    while (row < height){
+
+        int y = height - 1 - row;
+
+        if (topDown){
+
+            y = row;
+        }
+
+        int x = 0;
+
+        while (x < width){
+
+            resized.pic[y][x][2] = file.get();
+            resized.pic[y][x][1] = file.get();
+            resized.pic[y][x][0] = file.get();
+
+            if (!file){
+
+                return false;
+            }
+
+            x++;
+        }
+
+        i = 0;
+
+        while (i < padding){
+
+            if (file.get() < 0){
+
+                return false;
+            }
+
+            i++;
+        }
+
+        row++;
+    }
+
+    resized.W = width;
+    resized.H = height;
+
+    canvas = resized;
+
+    if (width > 850 || height > 530){
+
+        if (width * 530 > height * 850){
+
+            stretch(canvas, 850,
+                    (height * 850 + width - 1) / width);
+        }
+
+        else{
+
+            stretch(canvas,
+                    (width * 530 + height - 1) / height, 530);
+        }
+    }
+
+    original = canvas;
+
+    return true;
+}
+
 int main(){
 
     int xs[30], ys[30];
+
     char word[150];
 
     int count = 0;
@@ -611,6 +766,9 @@ int main(){
         y++;
     }
 
+    original = canvas;
+
+    cout << "I import image.bmp" << endl;
     cout << "B brush, E eraser, N radius 0-12" << endl;
     cout << "G grey, R red, T tint" << endl;
     cout << "D rectangle, Y triangle, C circle, A arc, L line" << endl;
@@ -625,6 +783,7 @@ int main(){
         int shown = rad;
 
         if (typing){
+
             shown = number;
         }
 
@@ -666,6 +825,7 @@ int main(){
                         b = 145;
 
                         if (number > 12){
+
                             g = 125;
                         }
                     }
@@ -823,6 +983,7 @@ int main(){
         }
 
         if (!display(screen, 60)){
+
             break;
         }
 
@@ -984,6 +1145,28 @@ int main(){
             break;
         }
 
+        if (!typing && is_key_pressed('I')){
+
+            if (loadBMP()){
+
+                cout << "Loaded image.bmp" << endl;
+
+                tool = 'B';
+                erasing = false;
+                drawing = false;
+
+                previousX = -1;
+            }
+
+            else{
+
+                cout << "Unable to load image.bmp" << endl;
+                cout << "Use a 24-bit BMP up to 1000 x 1000." << endl;
+            }
+
+            continue;
+        }
+
         int button = -1;
 
         if (click && pos.y >= 10 && pos.y < 50){
@@ -1011,6 +1194,7 @@ int main(){
         }
 
         if (button == 0 || is_key_pressed('B')){
+
             erasing = false;
             tool = 'B';
         }
@@ -1059,13 +1243,17 @@ int main(){
 
         if (is_key_pressed('G')){
 
-            grey();
+            grey(canvas);
+            grey(original);
+
             drawing = false;
         }
 
         if (is_key_pressed('R')){
 
-            red();
+            red(canvas);
+            red(original);
+
             drawing = false;
         }
 
@@ -1083,7 +1271,8 @@ int main(){
 
             if (is_key_pressed('M')){
 
-                mirror();
+                mirror(canvas);
+                mirror(original);
             }
 
             else if (is_key_pressed('O')){
@@ -1118,19 +1307,25 @@ int main(){
                 scale(200);
             }
 
-            else if (is_key_pressed('X')){
-
-                stretch(canvas.W / 2, canvas.H);
-            }
-
-            else if (is_key_pressed('V')){
-
-                stretch(canvas.W, canvas.H / 2);
-            }
-
             else{
 
-                stretch(850, 530);
+                int newW = 850;
+                int newH = 530;
+
+                if (is_key_pressed('X')){
+
+                    newW = canvas.W / 2;
+                    newH = canvas.H;
+                }
+
+                else if (is_key_pressed('V')){
+
+                    newW = canvas.W;
+                    newH = canvas.H / 2;
+                }
+
+                stretch(canvas, newW, newH);
+                stretch(original, newW, newH);
             }
 
             drawing = false;
@@ -1190,7 +1385,11 @@ int main(){
 
                         tool = 'B';
 
-                        crop(firstX, firstY, mouseX, mouseY);
+                        crop(canvas, firstX, firstY,
+                             mouseX, mouseY);
+
+                        crop(original, firstX, firstY,
+                             mouseX, mouseY);
 
                         continue;
                     }
@@ -1272,17 +1471,9 @@ int main(){
                 previousY = mouseY;
             }
 
-            if (erasing){
-
-                line(previousX, previousY,
-                     mouseX, mouseY, colours[1], rad);
-            }
-
-            else{
-
-                line(previousX, previousY,
-                     mouseX, mouseY, activeColour, rad);
-            }
+            line(previousX, previousY,
+                 mouseX, mouseY,
+                 activeColour, rad, erasing);
 
             previousX = mouseX;
             previousY = mouseY;
