@@ -362,7 +362,105 @@ void scale(int percent){
             canvas.H * percent / 100);
 }
 
+void text(int x, int y, char letter, int colour[], int size){
+
+    char font[36][5][6] = {
+        {".###.","#...#","#####","#...#","#...#"},
+        {"####.","#...#","####.","#...#","####."},
+        {".####","#....","#....","#....",".####"},
+        {"####.","#...#","#...#","#...#","####."},
+        {"#####","#....","####.","#....","#####"},
+        {"#####","#....","####.","#....","#...."},
+        {".####","#....","#.###","#...#",".###."},
+        {"#...#","#...#","#####","#...#","#...#"},
+        {"#####","..#..","..#..","..#..","#####"},
+        {"..###","...#.","...#.","#..#.",".##.."},
+        {"#...#","#..#.","###..","#..#.","#...#"},
+        {"#....","#....","#....","#....","#####"},
+        {"#...#","##.##","#.#.#","#...#","#...#"},
+        {"#...#","##..#","#.#.#","#..##","#...#"},
+        {".###.","#...#","#...#","#...#",".###."},
+        {"####.","#...#","####.","#....","#...."},
+        {".###.","#...#","#...#","#..#.",".##.#"},
+        {"####.","#...#","####.","#..#.","#...#"},
+        {".####","#....",".###.","....#","####."},
+        {"#####","..#..","..#..","..#..","..#.."},
+        {"#...#","#...#","#...#","#...#",".###."},
+        {"#...#","#...#","#...#",".#.#.","..#.."},
+        {"#...#","#...#","#.#.#","##.##","#...#"},
+        {"#...#",".#.#.","..#..",".#.#.","#...#"},
+        {"#...#",".#.#.","..#..","..#..","..#.."},
+        {"#####","...#.","..#..",".#...","#####"},
+        {".###.","#..##","#.#.#","##..#",".###."},
+        {"..#..",".##..","..#..","..#..",".###."},
+        {"####.","....#",".###.","#....","#####"},
+        {"####.","....#",".###.","....#","####."},
+        {"#..#.","#..#.","#####","...#.","...#."},
+        {"#####","#....","####.","....#","####."},
+        {".###.","#....","####.","#...#",".###."},
+        {"#####","....#","...#.","..#..",".#..."},
+        {".###.","#...#",".###.","#...#",".###."},
+        {".###.","#...#",".####","....#",".###."}
+    };
+
+    int index = letter - 'A';
+
+    if (letter >= '0' && letter <= '9'){
+
+        index = 26 + letter - '0';
+    }
+
+    else if (letter < 'A' || letter > 'Z'){
+
+        return;
+    }
+
+    int row = 0;
+
+    while (row < 5 * size){
+
+        int col = 0;
+
+        while (col < 5 * size){
+
+            if (font[index][row/size][col/size] == '#'){
+
+                line(x+col, y+row, x+col, y+row, colour, 0);
+            }
+
+            col++;
+        }
+
+        row++;
+    }
+}
+
+void shape(int xs[], int ys[], int count,
+           int colour[], int rad){
+
+    int i = 1;
+
+    while (i < count){
+
+        line(xs[i-1], ys[i-1],
+             xs[i], ys[i], colour, rad);
+
+        i++;
+    }
+
+    if (count >= 3){
+
+        line(xs[count-1], ys[count-1],
+             xs[0], ys[0], colour, rad);
+    }
+}
+
 int main(){
+
+    int xs[30], ys[30];
+    char word[150];
+
+    int count = 0;
 
     screen.W = 900;
     screen.H = 700;
@@ -519,6 +617,7 @@ int main(){
     cout << "M mirror, O border, F frame" << endl;
     cout << "K crop, S half, U double" << endl;
     cout << "X halve width, V halve height, Z fit canvas" << endl;
+    cout << "W text, P polygon, Backspace undo last entry" << endl;
     cout << "Enter apply, Esc cancel, Q quit" << endl;
 
     while (true){
@@ -727,15 +826,163 @@ int main(){
             break;
         }
 
-        if (is_key_pressed('Q')){
-
-            close_display();
-            break;
-        }
-
         Position pos = get_mouse_pos();
 
         bool click = is_mouse_left_pressed();
+
+        int mouseX = pos.x - leftEdge;
+        int mouseY = pos.y - topEdge;
+
+        bool inside = mouseX >= 0 && mouseX < canvas.W &&
+                      mouseY >= 0 && mouseY < canvas.H;
+
+        if (!typing && tool != 'W' && tool != 'P' &&
+            (is_key_pressed('W') || is_key_pressed('P'))){
+
+            resized = canvas;
+
+            drawing = false;
+            erasing = false;
+
+            firstX = -1;
+            count = 0;
+
+            if (is_key_pressed('W')){
+
+                tool = 'W';
+
+                cout << "Click to place text, type, then Enter." << endl;
+            }
+
+            else{
+
+                tool = 'P';
+
+                cout << "Click 3 to 30 corners, then Enter." << endl;
+            }
+
+            continue;
+        }
+
+        if (tool == 'W' || tool == 'P'){
+
+            if (is_key_pressed(256)){
+
+                canvas = resized;
+                tool = 'B';
+
+                continue;
+            }
+
+            if (is_key_pressed(257)){
+
+                if (tool == 'P' && count < 3){
+
+                    cout << "Choose at least 3 corners." << endl;
+                }
+
+                else{
+
+                    tool = 'B';
+                }
+
+                continue;
+            }
+
+            bool changed = false;
+
+            if (is_key_pressed(259) && count > 0){
+
+                count--;
+                changed = true;
+            }
+
+            if (tool == 'P'){
+
+                if (click && inside && count < 30){
+
+                    xs[count] = mouseX;
+                    ys[count] = mouseY;
+
+                    count++;
+                    changed = true;
+                }
+
+                if (changed){
+
+                    canvas = resized;
+
+                    if (count == 1){
+
+                        line(xs[0], ys[0], xs[0], ys[0],
+                             activeColour, rad);
+                    }
+
+                    shape(xs, ys, count, activeColour, rad);
+                }
+            }
+
+            else{
+
+                int size = rad + 1;
+
+                if (click && inside){
+
+                    firstX = mouseX;
+                    firstY = mouseY;
+
+                    changed = true;
+                }
+
+                if (firstX >= 0){
+
+                    int k = 32;
+
+                    while (k <= 'Z'){
+
+                        if ((k == 32 ||
+                            (k >= '0' && k <= '9') ||
+                            k >= 'A') &&
+                            is_key_pressed(k) &&
+                            count < 150 &&
+                            firstX + (count*6+5)*size <= canvas.W &&
+                            firstY + 5*size <= canvas.H){
+
+                            word[count] = k;
+
+                            count++;
+                            changed = true;
+                        }
+
+                        k++;
+                    }
+
+                    if (changed){
+
+                        canvas = resized;
+
+                        int j = 0;
+
+                        while (j < count){
+
+                            text(firstX+j*6*size, firstY,
+                                 word[j], activeColour, size);
+
+                            j++;
+                        }
+                    }
+                }
+            }
+
+            continue;
+        }
+
+        if (is_key_pressed('Q')){
+
+            close_display();
+
+            break;
+        }
 
         int button = -1;
 
@@ -764,7 +1011,6 @@ int main(){
         }
 
         if (button == 0 || is_key_pressed('B')){
-
             erasing = false;
             tool = 'B';
         }
@@ -776,10 +1022,12 @@ int main(){
         }
 
         if (button == 2 && rad > 0){
+
             rad--;
         }
 
         if (button == 4 && rad < 12){
+
             rad++;
         }
 
@@ -787,6 +1035,7 @@ int main(){
 
             typing = true;
             drawing = false;
+
             number = 0;
         }
 
@@ -795,6 +1044,7 @@ int main(){
             number = read_number(number);
 
             if (is_key_pressed(256)){
+
                 typing = false;
             }
 
@@ -822,6 +1072,7 @@ int main(){
         if (is_key_pressed('T')){
 
             tint(activeColour);
+
             erasing = false;
             drawing = false;
         }
@@ -914,12 +1165,6 @@ int main(){
             drawing = false;
             erasing = false;
         }
-
-        int mouseX = pos.x - leftEdge;
-        int mouseY = pos.y - topEdge;
-
-        bool inside = mouseX >= 0 && mouseX < canvas.W &&
-                      mouseY >= 0 && mouseY < canvas.H;
 
         if (click){
 
@@ -1015,6 +1260,7 @@ int main(){
         }
 
         if (!is_mouse_left_down()){
+
             drawing = false;
         }
 
