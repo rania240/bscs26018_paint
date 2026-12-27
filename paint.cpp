@@ -147,6 +147,68 @@ void rectangle(int x1, int y1, int x2, int y2,
     line(x1, y2, x1, y1, colour, rad);
 }
 
+void triangle(int x1, int y1, int x2, int y2,
+              int x3, int y3, int colour[], int rad){
+
+    line(x1, y1, x2, y2, colour, rad);
+    line(x2, y2, x3, y3, colour, rad);
+    line(x3, y3, x1, y1, colour, rad);
+}
+
+void circle(int cx, int cy, int edgeX, int edgeY,
+            int colour[], int rad, bool half){
+
+    int dx = edgeX - cx;
+    int dy = edgeY - cy;
+
+    int size = 0;
+
+    while ((size + 0.5) * (size + 0.5) < dx * dx + dy * dy){
+        size++;
+    }
+
+    double outer = size + rad + 0.5;
+    double inner = size - rad - 0.5;
+
+    if (inner < 0){
+        inner = 0;
+    }
+
+    int y = 0;
+
+    while (y < canvas.H){
+
+        int x = 0;
+
+        while (x < canvas.W){
+
+            dx = x - cx;
+            dy = y - cy;
+
+            int distance = dx * dx + dy * dy;
+
+            if (distance >= inner * inner &&
+                distance <= outer * outer &&
+                (!half || y <= cy)){
+
+                canvas.pic[y][x][0] = colour[0];
+                canvas.pic[y][x][1] = colour[1];
+                canvas.pic[y][x][2] = colour[2];
+            }
+
+            x++;
+        }
+
+        y++;
+    }
+}
+
+void arc(int cx, int cy, int edgeX, int edgeY,
+         int colour[], int rad){
+
+    circle(cx, cy, edgeX, edgeY, colour, rad, true);
+}
+
 int main(){
 
     screen.W = 900;
@@ -258,9 +320,13 @@ int main(){
     bool erasing = false;
     bool typing = false;
 
-    bool rectangleMode = false;
+    char tool = 'B';
+
     int firstX = -1;
     int firstY = -1;
+
+    int secondX = -1;
+    int secondY = -1;
 
     int y = 0;
 
@@ -292,7 +358,8 @@ int main(){
     }
 
     cout << "B brush, E eraser, N radius 0-12" << endl;
-    cout << "G grey, R red, T tint, D rectangle" << endl;
+    cout << "G grey, R red, T tint" << endl;
+    cout << "D rectangle, Y triangle, C circle, A arc, L line" << endl;
     cout << "Enter apply, Esc cancel, Q quit" << endl;
 
     while (true){
@@ -327,7 +394,7 @@ int main(){
                         b = 206;
                     }
 
-                    if ((i == 0 && !erasing) ||
+                    if ((i == 0 && !erasing && tool == 'B') ||
                         (i == 1 && erasing)){
 
                         g = 171;
@@ -510,12 +577,12 @@ int main(){
 
         if (button == 0 || is_key_pressed('B')){
             erasing = false;
-            rectangleMode = false;
+            tool = 'B';
         }
 
         if (button == 1 || is_key_pressed('E')){
             erasing = true;
-            rectangleMode = false;
+            tool = 'B';
         }
 
         if (button == 2 && rad > 0){
@@ -564,17 +631,22 @@ int main(){
             drawing = false;
         }
 
-        if (is_key_pressed('D')){
-            rectangleMode = true;
-            erasing = false;
-            drawing = false;
+        char key = ' ';
+
+        if (is_key_pressed('D')) key = 'D';
+        if (is_key_pressed('Y')) key = 'Y';
+        if (is_key_pressed('C')) key = 'C';
+        if (is_key_pressed('A')) key = 'A';
+        if (is_key_pressed('L')) key = 'L';
+        if (is_key_pressed(256)) key = 'B';
+
+        if (key != ' '){
+
+            tool = key;
             firstX = -1;
-
-            cout << "Click the first corner" << endl;
-        }
-
-        if (is_key_pressed(256)){
-            rectangleMode = false;
+            secondX = -1;
+            drawing = false;
+            erasing = false;
         }
 
         int mouseX = pos.x - 25;
@@ -585,26 +657,55 @@ int main(){
 
         if (click){
 
-            drawing = inside && !rectangleMode;
+            drawing = inside && tool == 'B';
 
-            if (inside && rectangleMode){
+            if (inside && tool != 'B'){
 
                 if (firstX == -1){
 
                     firstX = mouseX;
                     firstY = mouseY;
+                }
 
-                    cout << "Click the opposite corner" << endl;
+                else if (tool == 'Y' && secondX == -1){
+
+                    secondX = mouseX;
+                    secondY = mouseY;
                 }
 
                 else{
 
-                    rectangle(firstX, firstY, mouseX, mouseY,
-                              activeColour, rad);
+                    if (tool == 'Y'){
 
-                    rectangleMode = false;
+                        triangle(firstX, firstY, secondX, secondY,
+                                 mouseX, mouseY, activeColour, rad);
+                    }
 
-                    cout << "Brush active" << endl;
+                    if (tool == 'D'){
+
+                        rectangle(firstX, firstY, mouseX, mouseY,
+                                  activeColour, rad);
+                    }
+
+                    if (tool == 'L'){
+
+                        line(firstX, firstY, mouseX, mouseY,
+                             activeColour, rad);
+                    }
+
+                    if (tool == 'C'){
+
+                        circle(firstX, firstY, mouseX, mouseY,
+                               activeColour, rad, false);
+                    }
+
+                    if (tool == 'A'){
+
+                        arc(firstX, firstY, mouseX, mouseY,
+                            activeColour, rad);
+                    }
+
+                    tool = 'B';
                 }
             }
 
