@@ -209,10 +209,72 @@ void arc(int cx, int cy, int edgeX, int edgeY,
     circle(cx, cy, edgeX, edgeY, colour, rad, true);
 }
 
+void mirror(){
+
+    int y = 0;
+
+    while (y < canvas.H){
+
+        int x = 0;
+
+        while (x < canvas.W / 2){
+
+            int other = canvas.W - 1 - x;
+
+            int c = 0;
+
+            while (c < 3){
+
+                int temp = canvas.pic[y][x][c];
+
+                canvas.pic[y][x][c] = canvas.pic[y][other][c];
+
+                canvas.pic[y][other][c] = temp;
+
+                c++;
+            }
+
+            x++;
+        }
+
+        y++;
+    }
+}
+
+void border(int colour[], int width){
+
+    int i = 0;
+
+    while (i < width && 2*i < canvas.W && 2*i < canvas.H){
+
+        rectangle(i, i, canvas.W-1-i, canvas.H-1-i,
+                  colour, 0);
+
+        i++;
+    }
+}
+
+void frame(int colour[], int width){
+
+    int middle[3] = {255,255,255};
+
+    if (colour[0] + colour[1] + colour[2] > 600){
+
+        middle[0] = 83;
+        middle[1] = 55;
+        middle[2] = 74;
+    }
+
+    border(colour, 3*width);
+    border(middle, 2*width);
+    border(colour, width);
+}
+
 int main(){
 
     screen.W = 900;
     screen.H = 700;
+
     canvas.W = 850;
     canvas.H = 530;
 
@@ -308,7 +370,7 @@ int main(){
     };
 
     int chosenColour = 0;
-    int activeColour[3] = {0, 0, 0};
+    int activeColour[3] = {0,0,0};
 
     int rad = 2;
     int number = 0;
@@ -324,7 +386,6 @@ int main(){
 
     int firstX = -1;
     int firstY = -1;
-
     int secondX = -1;
     int secondY = -1;
 
@@ -341,11 +402,13 @@ int main(){
             screen.pic[y][x][2] = 200;
 
             if (y < 60 || y >= 640){
+
                 screen.pic[y][x][1] = 220;
                 screen.pic[y][x][2] = 235;
             }
 
             if (x < canvas.W && y < canvas.H){
+
                 canvas.pic[y][x][0] = 255;
                 canvas.pic[y][x][1] = 255;
                 canvas.pic[y][x][2] = 255;
@@ -360,6 +423,7 @@ int main(){
     cout << "B brush, E eraser, N radius 0-12" << endl;
     cout << "G grey, R red, T tint" << endl;
     cout << "D rectangle, Y triangle, C circle, A arc, L line" << endl;
+    cout << "M mirror, O border, F frame" << endl;
     cout << "Enter apply, Esc cancel, Q quit" << endl;
 
     while (true){
@@ -389,6 +453,7 @@ int main(){
                     int b = 247;
 
                     if (i == 5){
+
                         r = 208;
                         g = 192;
                         b = 206;
@@ -429,6 +494,7 @@ int main(){
                             left = 22;
 
                             if (x < 20){
+
                                 digit = shown / 10;
                                 left = 6;
                             }
@@ -441,20 +507,22 @@ int main(){
                     }
 
                     if (ink){
+
                         r = 83;
                         g = 55;
                         b = 74;
                     }
 
-                    if (i == 5 && x >= 20-rad &&
-                        x <= 20+rad && y >= 20-rad &&
-                        y <= 20+rad){
+                    if (i == 5 &&
+                        x >= 20-rad && x <= 20+rad &&
+                        y >= 20-rad && y <= 20+rad){
 
                         r = activeColour[0];
                         g = activeColour[1];
                         b = activeColour[2];
 
                         if (erasing){
+
                             r = 255;
                             g = 255;
                             b = 255;
@@ -498,7 +566,8 @@ int main(){
                     }
 
                     if (i == chosenColour &&
-                        (x < 3 || x >= 33 || y < 3 || y >= 33)){
+                        (x < 3 || x >= 33 ||
+                         y < 3 || y >= 33)){
 
                         screen.pic[652+y][startX+x][0] = 90;
                         screen.pic[652+y][startX+x][1] = 65;
@@ -542,6 +611,7 @@ int main(){
         }
 
         if (is_key_pressed('Q')){
+
             close_display();
             break;
         }
@@ -576,11 +646,13 @@ int main(){
         }
 
         if (button == 0 || is_key_pressed('B')){
+
             erasing = false;
             tool = 'B';
         }
 
         if (button == 1 || is_key_pressed('E')){
+
             erasing = true;
             tool = 'B';
         }
@@ -594,6 +666,7 @@ int main(){
         }
 
         if (button == 3 || is_key_pressed('N')){
+
             typing = true;
             drawing = false;
             number = 0;
@@ -608,6 +681,7 @@ int main(){
             }
 
             if (is_key_pressed(257) && number <= 12){
+
                 rad = number;
                 typing = false;
             }
@@ -616,19 +690,44 @@ int main(){
         }
 
         if (is_key_pressed('G')){
+
             grey();
             drawing = false;
         }
 
         if (is_key_pressed('R')){
+
             red();
             drawing = false;
         }
 
         if (is_key_pressed('T')){
+
             tint(activeColour);
             erasing = false;
             drawing = false;
+        }
+
+        if (is_key_pressed('M') ||
+            is_key_pressed('O') ||
+            is_key_pressed('F')){
+
+            if (is_key_pressed('M')){
+                mirror();
+            }
+
+            else if (is_key_pressed('O')){
+                border(activeColour, rad+1);
+            }
+
+            else{
+                frame(activeColour, rad+1);
+            }
+
+            drawing = false;
+            tool = 'B';
+
+            continue;
         }
 
         char key = ' ';
@@ -643,8 +742,10 @@ int main(){
         if (key != ' '){
 
             tool = key;
+
             firstX = -1;
             secondX = -1;
+
             drawing = false;
             erasing = false;
         }
@@ -677,31 +778,37 @@ int main(){
 
                     if (tool == 'Y'){
 
-                        triangle(firstX, firstY, secondX, secondY,
-                                 mouseX, mouseY, activeColour, rad);
+                        triangle(firstX, firstY,
+                                 secondX, secondY,
+                                 mouseX, mouseY,
+                                 activeColour, rad);
                     }
 
                     if (tool == 'D'){
 
-                        rectangle(firstX, firstY, mouseX, mouseY,
+                        rectangle(firstX, firstY,
+                                  mouseX, mouseY,
                                   activeColour, rad);
                     }
 
                     if (tool == 'L'){
 
-                        line(firstX, firstY, mouseX, mouseY,
+                        line(firstX, firstY,
+                             mouseX, mouseY,
                              activeColour, rad);
                     }
 
                     if (tool == 'C'){
 
-                        circle(firstX, firstY, mouseX, mouseY,
+                        circle(firstX, firstY,
+                               mouseX, mouseY,
                                activeColour, rad, false);
                     }
 
                     if (tool == 'A'){
 
-                        arc(firstX, firstY, mouseX, mouseY,
+                        arc(firstX, firstY,
+                            mouseX, mouseY,
                             activeColour, rad);
                     }
 
@@ -740,20 +847,21 @@ int main(){
         if (drawing && inside){
 
             if (previousX == -1){
+
                 previousX = mouseX;
                 previousY = mouseY;
             }
 
             if (erasing){
 
-                line(previousX, previousY, mouseX, mouseY,
-                     colours[1], rad);
+                line(previousX, previousY,
+                     mouseX, mouseY, colours[1], rad);
             }
 
             else{
 
-                line(previousX, previousY, mouseX, mouseY,
-                     activeColour, rad);
+                line(previousX, previousY,
+                     mouseX, mouseY, activeColour, rad);
             }
 
             previousX = mouseX;
