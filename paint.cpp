@@ -5,7 +5,7 @@
 #include <iostream>
 using namespace std;
 
-Picture canvas, screen;
+Picture canvas, screen, resized;
 
 void line(int x1, int y1, int x2, int y2, int colour[], int rad){
 
@@ -270,6 +270,98 @@ void frame(int colour[], int width){
     border(colour, width);
 }
 
+void crop(int x1, int y1, int x2, int y2){
+
+    if (x1 > x2){
+
+        int temp = x1;
+        x1 = x2;
+        x2 = temp;
+    }
+
+    if (y1 > y2){
+
+        int temp = y1;
+        y1 = y2;
+        y2 = temp;
+    }
+
+    canvas.W = x2 - x1 + 1;
+    canvas.H = y2 - y1 + 1;
+
+    int y = 0;
+
+    while (y < canvas.H){
+
+        int x = 0;
+
+        while (x < canvas.W){
+
+            int c = 0;
+
+            while (c < 3){
+
+                canvas.pic[y][x][c] = canvas.pic[y1+y][x1+x][c];
+
+                c++;
+            }
+
+            x++;
+        }
+
+        y++;
+    }
+}
+
+void stretch(int newW, int newH){
+
+    if (newW < 1 || newH < 1 ||
+        newW > 850 || newH > 530){
+
+        cout << "Size must fit inside 850 x 530." << endl;
+
+        return;
+    }
+
+    int y = 0;
+
+    while (y < newH){
+
+        int oldY = y * canvas.H / newH;
+
+        int x = 0;
+
+        while (x < newW){
+
+            int oldX = x * canvas.W / newW;
+
+            int c = 0;
+
+            while (c < 3){
+
+                resized.pic[y][x][c] = canvas.pic[oldY][oldX][c];
+
+                c++;
+            }
+
+            x++;
+        }
+
+        y++;
+    }
+
+    resized.W = newW;
+    resized.H = newH;
+
+    canvas = resized;
+}
+
+void scale(int percent){
+
+    stretch(canvas.W * percent / 100,
+            canvas.H * percent / 100);
+}
+
 int main(){
 
     screen.W = 900;
@@ -386,6 +478,7 @@ int main(){
 
     int firstX = -1;
     int firstY = -1;
+
     int secondX = -1;
     int secondY = -1;
 
@@ -424,6 +517,8 @@ int main(){
     cout << "G grey, R red, T tint" << endl;
     cout << "D rectangle, Y triangle, C circle, A arc, L line" << endl;
     cout << "M mirror, O border, F frame" << endl;
+    cout << "K crop, S half, U double" << endl;
+    cout << "X halve width, V halve height, Z fit canvas" << endl;
     cout << "Enter apply, Esc cancel, Q quit" << endl;
 
     while (true){
@@ -583,6 +678,27 @@ int main(){
             i++;
         }
 
+        int leftEdge = (screen.W - canvas.W) / 2;
+        int topEdge = (screen.H - canvas.H) / 2;
+
+        y = 0;
+
+        while (y < 530){
+
+            int x = 0;
+
+            while (x < 850){
+
+                screen.pic[y+85][x+25][0] = 255;
+                screen.pic[y+85][x+25][1] = 245;
+                screen.pic[y+85][x+25][2] = 200;
+
+                x++;
+            }
+
+            y++;
+        }
+
         y = 0;
 
         while (y < canvas.H){
@@ -595,7 +711,8 @@ int main(){
 
                 while (c < 3){
 
-                    screen.pic[y+85][x+25][c] = canvas.pic[y][x][c];
+                    screen.pic[y+topEdge][x+leftEdge][c] =
+                        canvas.pic[y][x][c];
 
                     c++;
                 }
@@ -631,6 +748,7 @@ int main(){
                 int left = 300 + i * 52;
 
                 if (pos.x >= left && pos.x < left + 40){
+
                     button = i;
                 }
 
@@ -713,14 +831,17 @@ int main(){
             is_key_pressed('F')){
 
             if (is_key_pressed('M')){
+
                 mirror();
             }
 
             else if (is_key_pressed('O')){
+
                 border(activeColour, rad+1);
             }
 
             else{
+
                 frame(activeColour, rad+1);
             }
 
@@ -730,7 +851,51 @@ int main(){
             continue;
         }
 
+        if (is_key_pressed('S') ||
+            is_key_pressed('U') ||
+            is_key_pressed('X') ||
+            is_key_pressed('V') ||
+            is_key_pressed('Z')){
+
+            if (is_key_pressed('S')){
+
+                scale(50);
+            }
+
+            else if (is_key_pressed('U')){
+
+                scale(200);
+            }
+
+            else if (is_key_pressed('X')){
+
+                stretch(canvas.W / 2, canvas.H);
+            }
+
+            else if (is_key_pressed('V')){
+
+                stretch(canvas.W, canvas.H / 2);
+            }
+
+            else{
+
+                stretch(850, 530);
+            }
+
+            drawing = false;
+            tool = 'B';
+
+            continue;
+        }
+
         char key = ' ';
+
+        if (is_key_pressed('K')){
+
+            key = 'K';
+
+            cout << "Click two opposite corners to crop." << endl;
+        }
 
         if (is_key_pressed('D')) key = 'D';
         if (is_key_pressed('Y')) key = 'Y';
@@ -750,8 +915,8 @@ int main(){
             erasing = false;
         }
 
-        int mouseX = pos.x - 25;
-        int mouseY = pos.y - 85;
+        int mouseX = pos.x - leftEdge;
+        int mouseY = pos.y - topEdge;
 
         bool inside = mouseX >= 0 && mouseX < canvas.W &&
                       mouseY >= 0 && mouseY < canvas.H;
@@ -775,6 +940,15 @@ int main(){
                 }
 
                 else{
+
+                    if (tool == 'K'){
+
+                        tool = 'B';
+
+                        crop(firstX, firstY, mouseX, mouseY);
+
+                        continue;
+                    }
 
                     if (tool == 'Y'){
 
@@ -869,6 +1043,7 @@ int main(){
         }
 
         else{
+
             previousX = -1;
         }
     }
