@@ -48,13 +48,10 @@ void line(int x1, int y1, int x2, int y2,
                     while (c < 3){
 
                         if (restore){
-
                             canvas.pic[py][px][c] =
                                 original.pic[py][px][c];
                         }
-
                         else{
-
                             canvas.pic[py][px][c] = colour[c];
                         }
 
@@ -79,7 +76,6 @@ int read_number(int number){
     while (digit <= 9){
 
         if (is_key_pressed('0' + digit) && number < 10){
-
             number = number * 10 + digit;
         }
 
@@ -87,7 +83,6 @@ int read_number(int number){
     }
 
     if (is_key_pressed(259)){
-
         number = number / 10;
     }
 
@@ -182,7 +177,6 @@ void circle(int cx, int cy, int edgeX, int edgeY,
     int size = 0;
 
     while ((size + 0.5) * (size + 0.5) < dx * dx + dy * dy){
-
         size++;
     }
 
@@ -190,7 +184,6 @@ void circle(int cx, int cy, int edgeX, int edgeY,
     double inner = size - rad - 0.5;
 
     if (inner < 0){
-
         inner = 0;
     }
 
@@ -385,7 +378,8 @@ void scale(int percent){
             original.H * percent / 100);
 }
 
-void text(int x, int y, char letter, int colour[], int size){
+void text(Picture& img, int x, int y, char letter,
+          int colour[], int size){
 
     char font[36][5][6] = {
         {".###.","#...#","#####","#...#","#...#"},
@@ -448,7 +442,18 @@ void text(int x, int y, char letter, int colour[], int size){
 
             if (font[index][row/size][col/size] == '#'){
 
-                line(x+col, y+row, x+col, y+row, colour, 0);
+                if (x+col >= 0 && x+col < img.W &&
+                    y+row >= 0 && y+row < img.H){
+
+                    int c = 0;
+
+                    while (c < 3){
+
+                        img.pic[y+row][x+col][c] = colour[c];
+
+                        c++;
+                    }
+                }
             }
 
             col++;
@@ -638,83 +643,380 @@ int main(){
         {145,215,245}  // Sky blue
     };
 
-    char icons[6][8][9] = {
+    char shortcuts[] = "IBELDYCAPWGRTMKOFSUXVZ-N+<!=";
+
+    char hints[28][50] = {
+        "I IMPORT BMP",
+        "B BRUSH",
+        "E ERASER",
+        "L LINE  TWO POINTS",
+        "D RECTANGLE  TWO CORNERS",
+        "Y TRIANGLE  THREE POINTS",
+        "C CIRCLE  CENTRE THEN EDGE",
+        "A ARC  CENTRE THEN EDGE",
+        "P POLYGON  CLICK CORNERS THEN ENTER",
+        "W TEXT  CLICK THEN TYPE AND PRESS ENTER",
+        "G GREY",
+        "R RED FILTER",
+        "T LIGHTER BRUSH",
+        "M MIRROR",
+        "K CROP  TWO CORNERS",
+        "O BORDER",
+        "F FRAME",
+        "S HALF SIZE",
+        "U DOUBLE SIZE",
+        "X HALF WIDTH",
+        "V HALF HEIGHT",
+        "Z FIT CANVAS",
+        "SMALLER BRUSH",
+        "N RADIUS  TYPE 0 TO 12 THEN ENTER",
+        "LARGER BRUSH",
+        "BACKSPACE",
+        "CANCEL",
+        "APPLY"
+    };
+
+    char icons[28][9][10] = {
         {
-            "......##",
-            ".....###",
-            "....###.",
-            "...###..",
-            "..###...",
-            ".###....",
-            ".##.....",
-            "##......"
+            ".###.....",
+            ".#..####.",
+            ".#.....#.",
+            ".#.###.#.",
+            ".#..#..#.",
+            ".#.###.#.",
+            ".#.....#.",
+            ".#######.",
+            "........."
         },
         {
-            "....##..",
-            "...####.",
-            "..######",
-            ".##..###",
-            "##....#.",
-            ".##..#..",
-            "..###...",
-            "...#####"
+            ".......##",
+            "......###",
+            ".....###.",
+            "....###..",
+            "...###...",
+            "..###....",
+            ".###.....",
+            ".##......",
+            "#........"
         },
         {
-            "........",
-            "........",
-            "........",
-            ".######.",
-            ".######.",
-            "........",
-            "........",
-            "........"
+            ".....#...",
+            "....#.#..",
+            "...#...#.",
+            "..#.....#",
+            ".#.#...#.",
+            "#...#.#..",
+            ".#...#...",
+            "..###....",
+            "....#####"
         },
         {
-            "........",
-            "........",
-            "........",
-            "........",
-            "........",
-            "........",
-            "........",
-            "........"
+            "......###",
+            "......###",
+            "......###",
+            ".....#...",
+            "....#....",
+            "...#.....",
+            "###......",
+            "###......",
+            "###......"
         },
         {
-            "........",
-            "...##...",
-            "...##...",
-            ".######.",
-            ".######.",
-            "...##...",
-            "...##...",
-            "........"
+            ".........",
+            "#########",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            "#########",
+            "........."
         },
         {
-            "........",
-            "........",
-            "........",
-            "........",
-            "........",
-            "........",
-            "........",
-            "........"
+            "....#....",
+            "....#....",
+            "...#.#...",
+            "...#.#...",
+            "..#...#..",
+            "..#...#..",
+            ".#.....#.",
+            ".#.....#.",
+            "#########"
+        },
+        {
+            "...###...",
+            ".##...##.",
+            ".#.....#.",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            ".#.....#.",
+            ".##...##.",
+            "...###..."
+        },
+        {
+            ".........",
+            ".........",
+            "...###...",
+            ".##...##.",
+            ".#.....#.",
+            "#.......#",
+            "#.......#",
+            ".........",
+            "........."
+        },
+        {
+            "....#....",
+            "...#.#...",
+            ".##...##.",
+            "#.......#",
+            "#.......#",
+            ".#.....#.",
+            ".#.....#.",
+            "..#...#..",
+            "..#####.."
+        },
+        {
+            ".#######.",
+            ".#..#..#.",
+            "....#....",
+            "....#....",
+            "....#....",
+            "....#....",
+            "....#....",
+            "...###...",
+            "........."
+        },
+        {
+            ".........",
+            "#########",
+            "##..#...#",
+            "##.#....#",
+            "##..#...#",
+            "##.#....#",
+            "##..#...#",
+            "#########",
+            "........."
+        },
+        {
+            "....#....",
+            "...###...",
+            "...###...",
+            "..#####..",
+            ".#######.",
+            ".##.####.",
+            ".###.###.",
+            "..#####..",
+            "...###..."
+        },
+        {
+            "....#....",
+            ".#.....#.",
+            "...###...",
+            "..#...#..",
+            "#.#...#.#",
+            "..#...#..",
+            "...###...",
+            ".#.....#.",
+            "....#...."
+        },
+        {
+            "....#....",
+            "#.......#",
+            "##..#..##",
+            "#.#...#.#",
+            "#..###..#",
+            "#.#...#.#",
+            "##..#..##",
+            "#.......#",
+            "....#...."
+        },
+        {
+            "..#......",
+            "..#......",
+            "########.",
+            "..#....#.",
+            "..#....#.",
+            "..#....#.",
+            "..#....#.",
+            "..#######",
+            ".......#."
+        },
+        {
+            "#########",
+            "#########",
+            "##.....##",
+            "##.....##",
+            "##.....##",
+            "##.....##",
+            "##.....##",
+            "#########",
+            "#########"
+        },
+        {
+            "#########",
+            "#.......#",
+            "#.#####.#",
+            "#.#...#.#",
+            "#.#...#.#",
+            "#.#...#.#",
+            "#.#####.#",
+            "#.......#",
+            "#########"
+        },
+        {
+            "...####..",
+            "..#....#.",
+            ".#......#",
+            ".#......#",
+            ".#.####.#",
+            ".#......#",
+            "..#....#.",
+            "...####.#",
+            "........#"
+        },
+        {
+            "...####..",
+            "..#....#.",
+            ".#...#..#",
+            ".#...#..#",
+            ".#.####.#",
+            ".#...#..#",
+            "..#....#.",
+            "...####.#",
+            "........#"
+        },
+        {
+            ".#.....#.",
+            ".#.....#.",
+            ".#.....#.",
+            ".#.#.#.#.",
+            "###...###",
+            ".#.#.#.#.",
+            ".#.....#.",
+            ".#.....#.",
+            ".#.....#."
+        },
+        {
+            ".........",
+            "#########",
+            "....#....",
+            "...###...",
+            ".........",
+            "...###...",
+            "....#....",
+            "#########",
+            "........."
+        },
+        {
+            "####.####",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            ".........",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            "####.####"
+        },
+        {
+            ".........",
+            ".........",
+            ".........",
+            ".........",
+            ".#######.",
+            ".........",
+            ".........",
+            ".........",
+            "........."
+        },
+        {
+            ".........",
+            ".........",
+            ".........",
+            ".........",
+            ".........",
+            ".........",
+            ".........",
+            ".........",
+            "........."
+        },
+        {
+            ".........",
+            "....#....",
+            "....#....",
+            "....#....",
+            ".#######.",
+            "....#....",
+            "....#....",
+            "....#....",
+            "........."
+        },
+        {
+            ".........",
+            "...######",
+            "..#.....#",
+            ".#..#.#.#",
+            "#....#..#",
+            ".#..#.#.#",
+            "..#.....#",
+            "...######",
+            "........."
+        },
+        {
+            ".........",
+            ".#.....#.",
+            "..#...#..",
+            "...#.#...",
+            "....#....",
+            "...#.#...",
+            "..#...#..",
+            ".#.....#.",
+            "........."
+        },
+        {
+            ".........",
+            "........#",
+            ".......#.",
+            "......#..",
+            "#....#...",
+            ".#..#....",
+            "..##.....",
+            "...#.....",
+            "........."
         }
     };
 
-    char digits[10][5][4] = {
-        {"###","#.#","#.#","#.#","###"},
-        {".#.","##.",".#.",".#.","###"},
-        {"###","..#","###","#..","###"},
-        {"###","..#","###","..#","###"},
-        {"#.#","#.#","###","..#","..#"},
-        {"###","#..","###","..#","###"},
-        {"###","#..","###","#.#","###"},
-        {"###","..#","..#","..#","..#"},
-        {"###","#.#","###","#.#","###"},
-        {"###","#.#","###","..#","###"}
-    };
+    int ink[3] = {84,51,75};
+
+    int hover = -1;
+
+    int bx[28];
+    int by[28];
+
+    int slot = 0;
+
+    while (slot < 28){
+
+        bx[slot] = 23 + slot * 39;
+        by[slot] = 12;
+
+        if (slot >= 22){
+
+            bx[slot] = 20 + (slot-22) * 41;
+            by[slot] = 652;
+        }
+
+        if (slot >= 25){
+
+            bx[slot] = 762 + (slot-25) * 41;
+        }
+
+        slot++;
+    }
 
     int chosenColour = 0;
+
     int activeColour[3] = {0,0,0};
 
     int rad = 2;
@@ -783,109 +1085,93 @@ int main(){
         int shown = rad;
 
         if (typing){
-
             shown = number;
         }
 
+        char active = tool;
+
+        if (erasing){
+            active = 'E';
+        }
+
+        if (typing){
+            active = 'N';
+        }
+
+        int hint = 1;
+
         int i = 0;
 
-        while (i < 6){
+        while (i < 28){
 
-            int startX = 300 + i * 52;
+            bool selected = shortcuts[i] == active;
+
+            if (selected){
+                hint = i;
+            }
 
             y = 0;
 
-            while (y < 40){
+            while (y < 36){
 
                 int x = 0;
 
-                while (x < 40){
+                while (x < 36){
 
                     int r = 255;
                     int g = 250;
-                    int b = 247;
+                    int b = 246;
 
-                    if (i == 5){
+                    if (selected || hover == i){
 
-                        r = 208;
-                        g = 192;
-                        b = 206;
-                    }
+                        g = 241;
+                        b = 174;
 
-                    if ((i == 0 && !erasing && tool == 'B') ||
-                        (i == 1 && erasing)){
+                        if (selected){
 
-                        g = 171;
-                        b = 201;
-                    }
-
-                    if (i == 3 && typing){
-
-                        g = 236;
-                        b = 145;
-
-                        if (number > 12){
-
-                            g = 125;
+                            g = 164;
+                            b = 199;
                         }
                     }
 
-                    bool ink = false;
+                    if (i == 23 && shown > 12){
 
-                    if (x >= 8 && x < 32 &&
-                        y >= 8 && y < 32){
-
-                        ink = icons[i][(y-8)/3][(x-8)/3] == '#';
+                        g = 100;
                     }
 
-                    if (i == 3 && y >= 10 && y < 30){
+                    if (x >= 9 && x < 27 &&
+                        y >= 9 && y < 27 &&
+                        icons[i][(y-9)/2][(x-9)/2] == '#'){
 
-                        int digit = shown % 10;
-                        int left = 14;
+                        r = 84;
+                        g = 51;
+                        b = 75;
 
-                        if (shown >= 10){
+                        if (i == 11 || i == 26){
 
-                            left = 22;
-
-                            if (x < 20){
-
-                                digit = shown / 10;
-                                left = 6;
-                            }
+                            r = 213;
                         }
 
-                        if (x >= left && x < left + 12){
+                        if (i == 27){
 
-                            ink = digits[digit][(y-10)/4][(x-left)/4] == '#';
+                            g = 140;
                         }
                     }
 
-                    if (ink){
+                    if (x < 2 || x >= 34 ||
+                        y < 2 || y >= 34){
 
-                        r = 83;
-                        g = 55;
-                        b = 74;
-                    }
+                        if (selected || hover == i){
 
-                    if (i == 5 &&
-                        x >= 20-rad && x <= 20+rad &&
-                        y >= 20-rad && y <= 20+rad){
-
-                        r = activeColour[0];
-                        g = activeColour[1];
-                        b = activeColour[2];
-
-                        if (erasing){
-
-                            r = 255;
-                            g = 255;
-                            b = 255;
+                            r = 146;
+                            g = 78;
+                            b = 108;
                         }
                     }
 
-                    screen.pic[y+10][startX+x][0] = r;
-                    screen.pic[y+10][startX+x][1] = g;
-                    screen.pic[y+10][startX+x][2] = b;
+                    screen.pic[by[i]+y][bx[i]+x][0] = r;
+                    screen.pic[by[i]+y][bx[i]+x][1] = g;
+                    screen.pic[by[i]+y][bx[i]+x][2] = b;
 
                     x++;
                 }
@@ -894,6 +1180,86 @@ int main(){
             }
 
             i++;
+        }
+
+        int digitX = 74;
+
+        if (shown >= 10){
+
+            text(screen, 68, 665, '0'+shown/10, ink, 2);
+
+            digitX = 80;
+        }
+
+        text(screen, digitX, 665, '0'+shown%10, ink, 2);
+
+        y = 60;
+
+        while (y < 85){
+
+            int x = 0;
+
+            while (x < 900){
+
+                screen.pic[y][x][0] = 255;
+                screen.pic[y][x][1] = 245;
+                screen.pic[y][x][2] = 200;
+
+                x++;
+            }
+
+            y++;
+        }
+
+        if (hover >= 0){
+
+            hint = hover;
+        }
+
+        i = 0;
+
+        while (hints[hint][i] != 0){
+
+            text(screen, 25+i*12, 68,
+                 hints[hint][i], ink, 2);
+
+            i++;
+        }
+
+        y = -12;
+
+        while (y <= 12){
+
+            int x = -12;
+
+            while (x <= 12){
+
+                int c = 0;
+
+                while (c < 3){
+
+                    int value = 240;
+
+                    if (x >= -rad && x <= rad &&
+                        y >= -rad && y <= rad){
+
+                        value = activeColour[c];
+
+                        if (erasing){
+
+                            value = 255;
+                        }
+                    }
+
+                    screen.pic[72+y][860+x][c] = value;
+
+                    c++;
+                }
+
+                x++;
+            }
+
+            y++;
         }
 
         i = 0;
@@ -914,7 +1280,8 @@ int main(){
 
                     while (c < 3){
 
-                        screen.pic[652+y][startX+x][c] = colours[i][c];
+                        screen.pic[652+y][startX+x][c] =
+                            colours[i][c];
 
                         c++;
                     }
@@ -997,8 +1364,62 @@ int main(){
         bool inside = mouseX >= 0 && mouseX < canvas.W &&
                       mouseY >= 0 && mouseY < canvas.H;
 
+        hover = -1;
+
+        char pressed = 0;
+        char action = 0;
+
+        i = 0;
+
+        while (i < 28){
+
+            if (pos.x >= bx[i] && pos.x < bx[i]+36 &&
+                pos.y >= by[i] && pos.y < by[i]+36){
+
+                hover = i;
+
+                if (click){
+
+                    pressed = shortcuts[i];
+                }
+            }
+
+            if (i < 22 && is_key_pressed(shortcuts[i])){
+
+                action = shortcuts[i];
+            }
+
+            i++;
+        }
+
+        if (is_key_pressed('N')) action = 'N';
+        if (is_key_pressed('Q')) action = 'Q';
+        if (is_key_pressed(256)) action = '!';
+        if (is_key_pressed(257)) action = '=';
+        if (is_key_pressed(259)) action = '<';
+
+        if (pressed != 0){
+
+            action = pressed;
+
+            click = false;
+            drawing = false;
+
+            if (pressed != '!' &&
+                pressed != '=' &&
+                pressed != '<'){
+
+                if (tool == 'W' || tool == 'P'){
+
+                    continue;
+                }
+
+                typing = false;
+            }
+        }
+
         if (!typing && tool != 'W' && tool != 'P' &&
-            (is_key_pressed('W') || is_key_pressed('P'))){
+            (action == 'W' || action == 'P')){
 
             resized = canvas;
 
@@ -1008,7 +1429,7 @@ int main(){
             firstX = -1;
             count = 0;
 
-            if (is_key_pressed('W')){
+            if (action == 'W'){
 
                 tool = 'W';
 
@@ -1027,15 +1448,16 @@ int main(){
 
         if (tool == 'W' || tool == 'P'){
 
-            if (is_key_pressed(256)){
+            if (action == '!'){
 
                 canvas = resized;
+
                 tool = 'B';
 
                 continue;
             }
 
-            if (is_key_pressed(257)){
+            if (action == '='){
 
                 if (tool == 'P' && count < 3){
 
@@ -1052,9 +1474,10 @@ int main(){
 
             bool changed = false;
 
-            if (is_key_pressed(259) && count > 0){
+            if (action == '<' && count > 0){
 
                 count--;
+
                 changed = true;
             }
 
@@ -1066,6 +1489,7 @@ int main(){
                     ys[count] = mouseY;
 
                     count++;
+
                     changed = true;
                 }
 
@@ -1112,6 +1536,7 @@ int main(){
                             word[count] = k;
 
                             count++;
+
                             changed = true;
                         }
 
@@ -1126,8 +1551,9 @@ int main(){
 
                         while (j < count){
 
-                            text(firstX+j*6*size, firstY,
-                                 word[j], activeColour, size);
+                            text(canvas, firstX+j*6*size,
+                                 firstY, word[j],
+                                 activeColour, size);
 
                             j++;
                         }
@@ -1138,20 +1564,21 @@ int main(){
             continue;
         }
 
-        if (is_key_pressed('Q')){
+        if (action == 'Q'){
 
             close_display();
 
             break;
         }
 
-        if (!typing && is_key_pressed('I')){
+        if (!typing && action == 'I'){
 
             if (loadBMP()){
 
                 cout << "Loaded image.bmp" << endl;
 
                 tool = 'B';
+
                 erasing = false;
                 drawing = false;
 
@@ -1167,55 +1594,27 @@ int main(){
             continue;
         }
 
-        int button = -1;
+        if (action == 'B' || action == 'E'){
 
-        if (click && pos.y >= 10 && pos.y < 50){
+            erasing = action == 'E';
 
-            i = 0;
+            tool = 'B';
 
-            while (i < 5){
-
-                int left = 300 + i * 52;
-
-                if (pos.x >= left && pos.x < left + 40){
-
-                    button = i;
-                }
-
-                i++;
-            }
-        }
-
-        if (button >= 0 || is_key_pressed('B') ||
-            is_key_pressed('E')){
-
-            typing = false;
             drawing = false;
+            typing = false;
         }
 
-        if (button == 0 || is_key_pressed('B')){
-
-            erasing = false;
-            tool = 'B';
-        }
-
-        if (button == 1 || is_key_pressed('E')){
-
-            erasing = true;
-            tool = 'B';
-        }
-
-        if (button == 2 && rad > 0){
+        if (action == '-' && rad > 0){
 
             rad--;
         }
 
-        if (button == 4 && rad < 12){
+        if (action == '+' && rad < 12){
 
             rad++;
         }
 
-        if (button == 3 || is_key_pressed('N')){
+        if (action == 'N'){
 
             typing = true;
             drawing = false;
@@ -1227,21 +1626,27 @@ int main(){
 
             number = read_number(number);
 
-            if (is_key_pressed(256)){
+            if (pressed == '<'){
+
+                number = number / 10;
+            }
+
+            if (action == '!'){
 
                 typing = false;
             }
 
-            if (is_key_pressed(257) && number <= 12){
+            if (action == '=' && number <= 12){
 
                 rad = number;
+
                 typing = false;
             }
 
             continue;
         }
 
-        if (is_key_pressed('G')){
+        if (action == 'G'){
 
             grey(canvas);
             grey(original);
@@ -1249,7 +1654,7 @@ int main(){
             drawing = false;
         }
 
-        if (is_key_pressed('R')){
+        if (action == 'R'){
 
             red(canvas);
             red(original);
@@ -1257,7 +1662,7 @@ int main(){
             drawing = false;
         }
 
-        if (is_key_pressed('T')){
+        if (action == 'T'){
 
             tint(activeColour);
 
@@ -1265,17 +1670,17 @@ int main(){
             drawing = false;
         }
 
-        if (is_key_pressed('M') ||
-            is_key_pressed('O') ||
-            is_key_pressed('F')){
+        if (action == 'M' ||
+            action == 'O' ||
+            action == 'F'){
 
-            if (is_key_pressed('M')){
+            if (action == 'M'){
 
                 mirror(canvas);
                 mirror(original);
             }
 
-            else if (is_key_pressed('O')){
+            else if (action == 'O'){
 
                 border(activeColour, rad+1);
             }
@@ -1286,23 +1691,24 @@ int main(){
             }
 
             drawing = false;
+
             tool = 'B';
 
             continue;
         }
 
-        if (is_key_pressed('S') ||
-            is_key_pressed('U') ||
-            is_key_pressed('X') ||
-            is_key_pressed('V') ||
-            is_key_pressed('Z')){
+        if (action == 'S' ||
+            action == 'U' ||
+            action == 'X' ||
+            action == 'V' ||
+            action == 'Z'){
 
-            if (is_key_pressed('S')){
+            if (action == 'S'){
 
                 scale(50);
             }
 
-            else if (is_key_pressed('U')){
+            else if (action == 'U'){
 
                 scale(200);
             }
@@ -1312,23 +1718,25 @@ int main(){
                 int newW = 850;
                 int newH = 530;
 
-                if (is_key_pressed('X')){
+                if (action == 'X'){
 
                     newW = canvas.W / 2;
                     newH = canvas.H;
                 }
 
-                else if (is_key_pressed('V')){
+                else if (action == 'V'){
 
                     newW = canvas.W;
                     newH = canvas.H / 2;
                 }
 
                 stretch(canvas, newW, newH);
+
                 stretch(original, newW, newH);
             }
 
             drawing = false;
+
             tool = 'B';
 
             continue;
@@ -1336,19 +1744,19 @@ int main(){
 
         char key = ' ';
 
-        if (is_key_pressed('K')){
+        if (action == 'K'){
 
             key = 'K';
 
             cout << "Click two opposite corners to crop." << endl;
         }
 
-        if (is_key_pressed('D')) key = 'D';
-        if (is_key_pressed('Y')) key = 'Y';
-        if (is_key_pressed('C')) key = 'C';
-        if (is_key_pressed('A')) key = 'A';
-        if (is_key_pressed('L')) key = 'L';
-        if (is_key_pressed(256)) key = 'B';
+        if (action == 'D') key = 'D';
+        if (action == 'Y') key = 'Y';
+        if (action == 'C') key = 'C';
+        if (action == 'A') key = 'A';
+        if (action == 'L') key = 'L';
+        if (action == '!') key = 'B';
 
         if (key != ' '){
 
