@@ -614,6 +614,64 @@ bool loadBMP(){
     return true;
 }
 
+void eyedropper(int x, int y, int colour[]){
+
+    if (x < 0 || x >= canvas.W ||
+        y < 0 || y >= canvas.H){
+
+        return;
+    }
+
+    int c = 0;
+
+    while (c < 3){
+
+        colour[c] = canvas.pic[y][x][c];
+
+        c++;
+    }
+}
+
+int nextColour(int index){
+
+    index++;
+
+    if (index > 11){
+
+        index = 2;
+    }
+
+    return index;
+}
+
+void pastel(Picture& img){
+
+    int y = 0;
+
+    while (y < img.H){
+
+        int x = 0;
+
+        while (x < img.W){
+
+            int c = 0;
+
+            while (c < 3){
+
+                int value = img.pic[y][x][c];
+
+                img.pic[y][x][c] = (value + 255) / 2;
+
+                c++;
+            }
+
+            x++;
+        }
+
+        y++;
+    }
+}
+
 int main(){
 
     int xs[30], ys[30];
@@ -643,9 +701,9 @@ int main(){
         {145,215,245}  // Sky blue
     };
 
-    char shortcuts[] = "IBELDYCAPWGRTMKOFSUXVZ-N+<!=";
+    char shortcuts[] = "IBELDYCAPWGRTMKOFSUXVZ-N+<!=HJ1";
 
-    char hints[28][50] = {
+    char hints[31][50] = {
         "I IMPORT BMP",
         "B BRUSH",
         "E ERASER",
@@ -673,10 +731,13 @@ int main(){
         "LARGER BRUSH",
         "BACKSPACE",
         "CANCEL",
-        "APPLY"
+        "APPLY",
+        "H PICK A COLOUR",
+        "J RAINBOW BRUSH",
+        "1 PASTEL FILTER"
     };
 
-    char icons[28][9][10] = {
+    char icons[31][9][10] = {
         {
             ".###.....",
             ".#..####.",
@@ -984,6 +1045,39 @@ int main(){
             "..##.....",
             "...#.....",
             "........."
+        },
+        {
+            ".....###.",
+            "....####.",
+            "...#.###.",
+            "..#.#..#.",
+            ".#...#...",
+            "#...#....",
+            "#..#.....",
+            "###......",
+            "#........"
+        },
+        {
+            "...###...",
+            ".##...##.",
+            ".#.###.#.",
+            "#.#...#.#",
+            "#.#.#.#.#",
+            "#.#.#.#.#",
+            "#.#.#.#.#",
+            ".........",
+            "........."
+        },
+        {
+            "..#......",
+            "..#...#..",
+            "#####.#..",
+            "..#..###.",
+            "..#...#..",
+            "....#....",
+            "...###...",
+            "....#....",
+            "........."
         }
     };
 
@@ -991,14 +1085,14 @@ int main(){
 
     int hover = -1;
 
-    int bx[28];
-    int by[28];
+    int bx[31];
+    int by[31];
 
     int slot = 0;
 
-    while (slot < 28){
+    while (slot < 31){
 
-        bx[slot] = 23 + slot * 39;
+        bx[slot] = 1 + slot * 36;
         by[slot] = 12;
 
         if (slot >= 22){
@@ -1012,11 +1106,19 @@ int main(){
             bx[slot] = 762 + (slot-25) * 41;
         }
 
+        if (slot >= 28){
+
+            bx[slot] = 1 + (slot-6) * 36;
+            by[slot] = 12;
+        }
+
         slot++;
     }
 
-    int chosenColour = 0;
+    int rainbowIndex = 2;
+    int moves = 0;
 
+    int chosenColour = 0;
     int activeColour[3] = {0,0,0};
 
     int rad = 2;
@@ -1070,6 +1172,7 @@ int main(){
 
     original = canvas;
 
+    cout << "H eyedropper, J rainbow brush, 1 pastel filter" << endl;
     cout << "I import image.bmp" << endl;
     cout << "B brush, E eraser, N radius 0-12" << endl;
     cout << "G grey, R red, T tint" << endl;
@@ -1102,7 +1205,7 @@ int main(){
 
         int i = 0;
 
-        while (i < 28){
+        while (i < 31){
 
             bool selected = shortcuts[i] == active;
 
@@ -1116,7 +1219,7 @@ int main(){
 
                 int x = 0;
 
-                while (x < 36){
+                while (x < 34){
 
                     int r = 255;
                     int g = 250;
@@ -1139,9 +1242,9 @@ int main(){
                         g = 100;
                     }
 
-                    if (x >= 9 && x < 27 &&
+                    if (x >= 8 && x < 26 &&
                         y >= 9 && y < 27 &&
-                        icons[i][(y-9)/2][(x-9)/2] == '#'){
+                        icons[i][(y-9)/2][(x-8)/2] == '#'){
 
                         r = 84;
                         g = 51;
@@ -1158,7 +1261,7 @@ int main(){
                         }
                     }
 
-                    if (x < 2 || x >= 34 ||
+                    if (x < 2 || x >= 32 ||
                         y < 2 || y >= 34){
 
                         if (selected || hover == i){
@@ -1244,6 +1347,11 @@ int main(){
                         y >= -rad && y <= rad){
 
                         value = activeColour[c];
+
+                        if (tool == 'J'){
+
+                            value = colours[rainbowIndex][c];
+                        }
 
                         if (erasing){
 
@@ -1371,9 +1479,9 @@ int main(){
 
         i = 0;
 
-        while (i < 28){
+        while (i < 31){
 
-            if (pos.x >= bx[i] && pos.x < bx[i]+36 &&
+            if (pos.x >= bx[i] && pos.x < bx[i]+34 &&
                 pos.y >= by[i] && pos.y < by[i]+36){
 
                 hover = i;
@@ -1384,7 +1492,8 @@ int main(){
                 }
             }
 
-            if (i < 22 && is_key_pressed(shortcuts[i])){
+            if ((i < 22 || i >= 28) &&
+                is_key_pressed(shortcuts[i])){
 
                 action = shortcuts[i];
             }
@@ -1596,12 +1705,13 @@ int main(){
 
         if (action == 'B' || action == 'E'){
 
+            typing = false;
+
             erasing = action == 'E';
 
             tool = 'B';
 
             drawing = false;
-            typing = false;
         }
 
         if (action == '-' && rad > 0){
@@ -1646,6 +1756,31 @@ int main(){
             continue;
         }
 
+        if (action == '1'){
+
+            pastel(canvas);
+            pastel(original);
+
+            drawing = false;
+
+            continue;
+        }
+
+        if (action == 'H' || action == 'J'){
+
+            tool = action;
+
+            drawing = false;
+            erasing = false;
+
+            moves = 0;
+            rainbowIndex = 2;
+
+            firstX = -1;
+
+            continue;
+        }
+
         if (action == 'G'){
 
             grey(canvas);
@@ -1663,6 +1798,11 @@ int main(){
         }
 
         if (action == 'T'){
+
+            if (tool == 'J' || tool == 'H'){
+
+                tool = 'B';
+            }
 
             tint(activeColour);
 
@@ -1771,9 +1911,24 @@ int main(){
 
         if (click){
 
-            drawing = inside && tool == 'B';
+            if (inside && tool == 'H'){
 
-            if (inside && tool != 'B'){
+                eyedropper(mouseX, mouseY, activeColour);
+
+                chosenColour = -1;
+
+                tool = 'B';
+
+                drawing = false;
+
+                previousX = -1;
+
+                continue;
+            }
+
+            drawing = inside && (tool == 'B' || tool == 'J');
+
+            if (inside && tool != 'B' && tool != 'J'){
 
                 if (firstX == -1){
 
@@ -1853,6 +2008,11 @@ int main(){
                 if (pos.x >= left && pos.x < left + 36 &&
                     pos.y >= 652 && pos.y < 688){
 
+                    if (tool == 'H' || tool == 'J'){
+
+                        tool = 'B';
+                    }
+
                     chosenColour = i;
 
                     activeColour[0] = colours[i][0];
@@ -1879,9 +2039,32 @@ int main(){
                 previousY = mouseY;
             }
 
-            line(previousX, previousY,
-                 mouseX, mouseY,
-                 activeColour, rad, erasing);
+            if (tool == 'J'){
+
+                line(previousX, previousY,
+                     mouseX, mouseY,
+                     colours[rainbowIndex], rad);
+
+                if (previousX != mouseX ||
+                    previousY != mouseY){
+
+                    moves++;
+
+                    if (moves == 5){
+
+                        rainbowIndex = nextColour(rainbowIndex);
+
+                        moves = 0;
+                    }
+                }
+            }
+
+            else{
+
+                line(previousX, previousY,
+                     mouseX, mouseY,
+                     activeColour, rad, erasing);
+            }
 
             previousX = mouseX;
             previousY = mouseY;
