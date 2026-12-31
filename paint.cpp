@@ -672,6 +672,29 @@ void pastel(Picture& img){
     }
 }
 
+void stamp(int x, int y, char pattern[][10], int colour[], int rad){
+    int size = 2 + rad / 2;
+    int width = 9 * size;
+    int row = 0;
+    while (row < width){
+        int col = 0;
+        while (col < width){
+            int px = x + col - width / 2;
+            int py = y + row - width / 2;
+            if (px >= 0 && px < canvas.W && py >= 0 && py < canvas.H &&
+                pattern[row / size][col / size] == '#'){
+                int c = 0;
+                while (c < 3){
+                    canvas.pic[py][px][c] = colour[c];
+                    c++;
+                }
+            }
+            col++;
+        }
+        row++;
+    }
+}
+
 int main(){
 
     int xs[30], ys[30];
@@ -701,9 +724,9 @@ int main(){
         {145,215,245}  // Sky blue
     };
 
-    char shortcuts[] = "IBELDYCAPWGRTMKOFSUXVZ-N+<!=HJ1";
+    char shortcuts[] = "IBELDYCAPWGRTMKOFSUXVZ-N+<!=HJ1234";
 
-    char hints[31][50] = {
+    char hints[34][50] = {
         "I IMPORT BMP",
         "B BRUSH",
         "E ERASER",
@@ -734,10 +757,13 @@ int main(){
         "APPLY",
         "H PICK A COLOUR",
         "J RAINBOW BRUSH",
-        "1 PASTEL FILTER"
+        "1 PASTEL FILTER",
+        "2 HEART BRUSH",
+        "3 SPARKLE BRUSH",
+        "4 FLOWER STAMP"
     };
 
-    char icons[31][9][10] = {
+    char icons[34][9][10] = {
         {
             ".###.....",
             ".#..####.",
@@ -1078,21 +1104,24 @@ int main(){
             "...###...",
             "....#....",
             "........."
-        }
+        },
+        {".##...##.","####.####","#########","#########",".#######.","..#####..","...###...","....#....","........."},
+        {"....#....","....#....","...###...","..#####..","#########","..#####..","...###...","....#....","....#...."},
+        {"...###...",".#.###.#.","..#####..","####.####","###...###","####.####","..#####..",".#.###.#.","...###..."}
     };
 
     int ink[3] = {84,51,75};
 
     int hover = -1;
 
-    int bx[31];
-    int by[31];
+    int bx[34];
+    int by[34];
 
     int slot = 0;
 
-    while (slot < 31){
+    while (slot < 34){
 
-        bx[slot] = 1 + slot * 36;
+        bx[slot] = 3 + slot * 32;
         by[slot] = 12;
 
         if (slot >= 22){
@@ -1108,7 +1137,7 @@ int main(){
 
         if (slot >= 28){
 
-            bx[slot] = 1 + (slot-6) * 36;
+            bx[slot] = 3 + (slot-6) * 32;
             by[slot] = 12;
         }
 
@@ -1205,7 +1234,7 @@ int main(){
 
         int i = 0;
 
-        while (i < 31){
+        while (i < 34){
 
             bool selected = shortcuts[i] == active;
 
@@ -1219,7 +1248,7 @@ int main(){
 
                 int x = 0;
 
-                while (x < 34){
+                while (x < 30){
 
                     int r = 255;
                     int g = 250;
@@ -1242,9 +1271,9 @@ int main(){
                         g = 100;
                     }
 
-                    if (x >= 8 && x < 26 &&
+                    if (x >= 6 && x < 24 &&
                         y >= 9 && y < 27 &&
-                        icons[i][(y-9)/2][(x-8)/2] == '#'){
+                        icons[i][(y-9)/2][(x-6)/2] == '#'){
 
                         r = 84;
                         g = 51;
@@ -1261,7 +1290,7 @@ int main(){
                         }
                     }
 
-                    if (x < 2 || x >= 32 ||
+                    if (x < 2 || x >= 28 ||
                         y < 2 || y >= 34){
 
                         if (selected || hover == i){
@@ -1479,9 +1508,9 @@ int main(){
 
         i = 0;
 
-        while (i < 31){
+        while (i < 34){
 
-            if (pos.x >= bx[i] && pos.x < bx[i]+34 &&
+            if (pos.x >= bx[i] && pos.x < bx[i]+30 &&
                 pos.y >= by[i] && pos.y < by[i]+36){
 
                 hover = i;
@@ -1766,9 +1795,10 @@ int main(){
             continue;
         }
 
-        if (action == 'H' || action == 'J'){
+        if (action == 'H' || action == 'J' || (action >= '2' && action <= '4')){
 
             tool = action;
+            previousX = -1;
 
             drawing = false;
             erasing = false;
@@ -1926,6 +1956,13 @@ int main(){
                 continue;
             }
 
+            if (inside && tool >= '2' && tool <= '4'){
+                stamp(mouseX, mouseY, icons[31 + (tool - '2')], activeColour, rad);
+                drawing = tool != '4';
+                previousX = mouseX;
+                previousY = mouseY;
+                continue;
+            }
             drawing = inside && (tool == 'B' || tool == 'J');
 
             if (inside && tool != 'B' && tool != 'J'){
@@ -2029,6 +2066,18 @@ int main(){
         if (!is_mouse_left_down()){
 
             drawing = false;
+        }
+
+        if (drawing && inside && (tool == '2' || tool == '3')){
+            int dx = mouseX - previousX;
+            int dy = mouseY - previousY;
+            int gap = 10 * (2 + rad / 2);
+            if (previousX == -1 || dx * dx + dy * dy >= gap * gap){
+                stamp(mouseX, mouseY, icons[31 + (tool - '2')], activeColour, rad);
+                previousX = mouseX;
+                previousY = mouseY;
+            }
+            continue;
         }
 
         if (drawing && inside){
