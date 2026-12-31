@@ -8,6 +8,25 @@ using namespace std;
 
 Picture canvas, screen, resized, original;
 
+Picture saved[6], backgrounds[6];
+int current = 0, latest = 0;
+
+void remember(Picture& image){
+    if (current == 5){
+        int i = 0;
+        while (i < 4){
+            saved[i] = saved[i+1];
+            backgrounds[i] = backgrounds[i+1];
+            i++;
+        }
+        current--;
+    }
+    saved[current] = image;
+    backgrounds[current] = original;
+    current++;
+    latest = current;
+}
+
 void line(int x1, int y1, int x2, int y2,
           int colour[], int rad, bool restore = false){
 
@@ -592,6 +611,7 @@ bool loadBMP(){
     resized.W = width;
     resized.H = height;
 
+    remember(canvas);
     canvas = resized;
 
     if (width > 850 || height > 530){
@@ -724,9 +744,9 @@ int main(){
         {145,215,245}  // Sky blue
     };
 
-    char shortcuts[] = "IBELDYCAPWGRTMKOFSUXVZ-N+<!=HJ1234";
+    char shortcuts[] = "IBELDYCAPWGRTMKOFSUXVZ-N+<!=HJ1234567";
 
-    char hints[34][50] = {
+    char hints[37][50] = {
         "I IMPORT BMP",
         "B BRUSH",
         "E ERASER",
@@ -760,10 +780,11 @@ int main(){
         "1 PASTEL FILTER",
         "2 HEART BRUSH",
         "3 SPARKLE BRUSH",
-        "4 FLOWER STAMP"
+        "4 FLOWER STAMP",
+        "5 UNDO", "6 REDO", "7 CLEAR CANVAS"
     };
 
-    char icons[34][9][10] = {
+    char icons[37][9][10] = {
         {
             ".###.....",
             ".#..####.",
@@ -1107,21 +1128,24 @@ int main(){
         },
         {".##...##.","####.####","#########","#########",".#######.","..#####..","...###...","....#....","........."},
         {"....#....","....#....","...###...","..#####..","#########","..#####..","...###...","....#....","....#...."},
-        {"...###...",".#.###.#.","..#####..","####.####","###...###","####.####","..#####..",".#.###.#.","...###..."}
+        {"...###...",".#.###.#.","..#####..","####.####","###...###","####.####","..#####..",".#.###.#.","...###..."},
+        {"..#......",".##......","########.","#########",".##....##","..#....##",".......##",".....###.","........."},
+        {"......#..","......##.",".########","#########","##....##.","##....#..","##.......",".###.....","........."},
+        {"...###...",".#######.",".........",".#.....#.",".#.#.#.#.",".#.#.#.#.",".#.#.#.#.",".#.....#.","..#####.."}
     };
 
     int ink[3] = {84,51,75};
 
     int hover = -1;
 
-    int bx[34];
-    int by[34];
+    int bx[37];
+    int by[37];
 
     int slot = 0;
 
-    while (slot < 34){
+    while (slot < 37){
 
-        bx[slot] = 3 + slot * 32;
+        bx[slot] = 1 + slot * 29;
         by[slot] = 12;
 
         if (slot >= 22){
@@ -1137,7 +1161,7 @@ int main(){
 
         if (slot >= 28){
 
-            bx[slot] = 3 + (slot-6) * 32;
+            bx[slot] = 1 + (slot-6) * 29;
             by[slot] = 12;
         }
 
@@ -1234,7 +1258,7 @@ int main(){
 
         int i = 0;
 
-        while (i < 34){
+        while (i < 37){
 
             bool selected = shortcuts[i] == active;
 
@@ -1248,7 +1272,7 @@ int main(){
 
                 int x = 0;
 
-                while (x < 30){
+                while (x < 27){
 
                     int r = 255;
                     int g = 250;
@@ -1271,9 +1295,9 @@ int main(){
                         g = 100;
                     }
 
-                    if (x >= 6 && x < 24 &&
+                    if (x >= 4 && x < 22 &&
                         y >= 9 && y < 27 &&
-                        icons[i][(y-9)/2][(x-6)/2] == '#'){
+                        icons[i][(y-9)/2][(x-4)/2] == '#'){
 
                         r = 84;
                         g = 51;
@@ -1290,7 +1314,7 @@ int main(){
                         }
                     }
 
-                    if (x < 2 || x >= 28 ||
+                    if (x < 2 || x >= 25 ||
                         y < 2 || y >= 34){
 
                         if (selected || hover == i){
@@ -1508,9 +1532,9 @@ int main(){
 
         i = 0;
 
-        while (i < 34){
+        while (i < 37){
 
-            if (pos.x >= bx[i] && pos.x < bx[i]+30 &&
+            if (pos.x >= bx[i] && pos.x < bx[i]+27 &&
                 pos.y >= by[i] && pos.y < by[i]+36){
 
                 hover = i;
@@ -1604,6 +1628,7 @@ int main(){
 
                 else{
 
+                    if (count > 0) remember(resized);
                     tool = 'B';
                 }
 
@@ -1709,6 +1734,46 @@ int main(){
             break;
         }
 
+        if (!typing && (action == '5' || action == '6' || action == '7')){
+            drawing = false;
+            erasing = false;
+            tool = 'B';
+            previousX = -1;
+            firstX = -1;
+            secondX = -1;
+
+            if (action == '7'){
+                remember(canvas);
+                canvas.W = 850;
+                canvas.H = 530;
+                int row = 0;
+                while (row < canvas.H){
+                    int col = 0;
+                    while (col < canvas.W){
+                        canvas.pic[row][col][0] = 255;
+                        canvas.pic[row][col][1] = 255;
+                        canvas.pic[row][col][2] = 255;
+                        col++;
+                    }
+                    row++;
+                }
+                original = canvas;
+            }
+            else if (action == '5' && current > 0){
+                saved[current] = canvas;
+                backgrounds[current] = original;
+                current--;
+                canvas = saved[current];
+                original = backgrounds[current];
+            }
+            else if (action == '6' && current < latest){
+                current++;
+                canvas = saved[current];
+                original = backgrounds[current];
+            }
+            continue;
+        }
+
         if (!typing && action == 'I'){
 
             if (loadBMP()){
@@ -1787,6 +1852,7 @@ int main(){
 
         if (action == '1'){
 
+            remember(canvas);
             pastel(canvas);
             pastel(original);
 
@@ -1813,6 +1879,7 @@ int main(){
 
         if (action == 'G'){
 
+            remember(canvas);
             grey(canvas);
             grey(original);
 
@@ -1821,6 +1888,7 @@ int main(){
 
         if (action == 'R'){
 
+            remember(canvas);
             red(canvas);
             red(original);
 
@@ -1844,6 +1912,7 @@ int main(){
             action == 'O' ||
             action == 'F'){
 
+            remember(canvas);
             if (action == 'M'){
 
                 mirror(canvas);
@@ -1873,6 +1942,7 @@ int main(){
             action == 'V' ||
             action == 'Z'){
 
+            remember(canvas);
             if (action == 'S'){
 
                 scale(50);
@@ -1956,6 +2026,9 @@ int main(){
                 continue;
             }
 
+            if (inside && (tool == 'B' || tool == 'J' || (tool >= '2' && tool <= '4'))){
+                remember(canvas);
+            }
             if (inside && tool >= '2' && tool <= '4'){
                 stamp(mouseX, mouseY, icons[31 + (tool - '2')], activeColour, rad);
                 drawing = tool != '4';
@@ -1981,6 +2054,7 @@ int main(){
 
                 else{
 
+                    remember(canvas);
                     if (tool == 'K'){
 
                         tool = 'B';
